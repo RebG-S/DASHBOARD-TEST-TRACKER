@@ -3,83 +3,375 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Pet Tracker - Momo</title>
+    <title>Dashboard Pet Tracker - Hewan Peliharaan</title>
+
+    <link rel="icon" type="image/png" href="img/faviconblack1.png" sizes="96x96" />
     
     <!-- Pustaka CSS Leaflet.js -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     
     <style>
-        :root {
-            --primary-color: #2c3e50;
-            --secondary-color: #f1c40f; 
-            --bg-color: #f4f7f6;
-            --card-bg: #ffffff;
-            --text-main: #333333;
-            --success: #27ae60;
-            --danger: #e74c3c;
+        /* CSS Dasar & Reset Siku (Flat & Static) */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            border-radius: 0 !important;
         }
-        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
-        body { background-color: var(--bg-color); color: var(--text-main); padding: 20px; }
 
-        /* --- STYLING HALAMAN LOGIN --- */
+        body {
+            background-color: #707070;
+            color: #222222;
+            margin: 0;
+            font-size: 0.95rem;
+        }
+
+        /* --- HALAMAN LOGIN --- */
         #login-container {
             display: flex;
             justify-content: center;
             align-items: center;
-            min-height: 85vh;
+            min-height: 100vh;
+            padding: 20px;
         }
+
         .login-card {
-            background-color: var(--card-bg);
+            background-color: #ffffff;
             padding: 35px;
-            border-radius: 12px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
             width: 100%;
             max-width: 400px;
-            border-top: 6px solid var(--primary-color);
         }
-        .login-card h2 { color: var(--primary-color); margin-bottom: 5px; text-align: center; }
-        .login-card p { color: #7f8c8d; font-size: 0.9rem; text-align: center; margin-bottom: 25px; }
-        .form-group { margin-bottom: 15px; }
-        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.9rem; }
-        .form-group input {
-            width: 100%; padding: 12px; border: 1px solid #bdc3c7; border-radius: 6px; font-size: 1rem;
+
+        .login-card h2 {
+            color: #222222;
+            margin-bottom: 24px;
+            font-size: 1.35rem;
+            Text-align: center;
         }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 0.8rem;
+            color: #555555;
+        }
+
+        .form-group input[type="email"],
+        .form-group input[type="password"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #cccccc;
+            font-size: 0.95rem;
+            background-color: #fafafa;
+            color: #222222;
+        }
+
+        .form-group input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+        }
+
         .btn-login {
-            width: 100%; background-color: var(--primary-color); color: white; border: none;
-            padding: 12px; font-size: 1rem; font-weight: bold; border-radius: 6px; cursor: pointer;
-            margin-top: 10px; transition: 0.3s;
+            width: 100%;
+            background-color: #222222;
+            color: #ffffff;
+            border: none;
+            padding: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 8px;
         }
-        .btn-login:hover { background-color: #1a252f; }
+
         #login-error {
-            color: var(--danger); font-size: 0.85rem; text-align: center; margin-top: 12px; display: none;
+            color: #c62828;
+            font-size: 0.85rem;
+            margin-top: 12px;
+            display: none;
         }
 
-        /* --- STYLING DASHBOARD UTAMA --- */
-        #dashboard-container { display: none; }
-        header { background-color: var(--primary-color); color: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; border-bottom: 5px solid var(--secondary-color); flex-wrap: wrap; gap: 10px; }
-        .header-right { display: flex; align-items: center; gap: 15px; }
-        .status-badge { background-color: var(--success); padding: 5px 15px; border-radius: 20px; font-size: 0.9rem; font-weight: bold; }
-        .btn-logout { background-color: var(--danger); color: white; border: none; padding: 7px 14px; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 0.85rem; }
-        .btn-logout:hover { background-color: #c0392b; }
+        /* --- DASHBOARD UTAMA --- */
+        #dashboard-container {
+            display: none;
+            width: 100%;
+        }
 
-        .dashboard-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 20px; }
-        @media (max-width: 900px) { .dashboard-grid { grid-template-columns: 1fr; } }
-        .card { background-color: var(--card-bg); border-radius: 10px; padding: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
-        .card h2 { font-size: 1.2rem; margin-bottom: 15px; color: var(--primary-color); border-bottom: 2px solid var(--bg-color); padding-bottom: 10px; }
-        
-        /* Kontainer Peta Aktual */
-        #map { width: 100%; height: 400px; border-radius: 8px; margin-bottom: 15px; border: 2px solid #bdc3c7; z-index: 1; }
-        
-        .gps-data { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; text-align: center; background-color: var(--bg-color); padding: 10px; border-radius: 8px; }
-        .gps-data div span { display: block; font-size: 0.8rem; color: #7f8c8d; }
-        .gps-data div strong { font-size: 1.1rem; }
-        .qos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-        .qos-item { background-color: var(--bg-color); padding: 15px; border-radius: 8px; text-align: center; }
-        .qos-item span { font-size: 0.9rem; color: #7f8c8d; }
-        .qos-item h3 { font-size: 1.4rem; margin-top: 5px; color: var(--primary-color); }
-        .battery-status { display: flex; justify-content: space-between; align-items: center; background-color: var(--bg-color); padding: 15px; border-radius: 8px; margin-bottom: 15px; }
-        .btn-buzzer { width: 100%; background-color: var(--danger); color: white; border: none; padding: 15px; font-size: 1.1rem; font-weight: bold; border-radius: 8px; cursor: pointer; transition: 0.3s; }
-        .btn-buzzer:hover { background-color: #c0392b; }
+        /* Header Full-Width Mentok Kiri-Kanan */
+        header {
+            width: 100%;
+            background-color: #ffffff;
+            color: #222222;
+            padding: 18px 20px;
+            margin-bottom: 24px;
+        }
+
+        /* Pembungkus Isi Header agar Sejajar dengan Grid di Bawahnya */
+        .header-inner {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        header h1 {
+            font-size: 1.45rem;
+            font-weight: 700;
+        }
+
+        header p {
+            font-size: 0.85rem;
+            color: #666666;
+            margin-top: 4px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-badge {
+            background-color: #eeeeee;
+            color: #222222;
+            padding: 7px 14px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .btn-logout {
+            background-color: #222222;
+            color: #ffffff;
+            border: none;
+            padding: 7px 16px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        /* Pembungkus Konten Utama (Membatasi lebar Peta & Tombol agar Tidak Full-Screen) */
+        .main-content {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 0 20px 30px 20px;
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 950px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Box / Card Putih Polos */
+        .card {
+            background-color: #ffffff;
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+
+        .card h2 {
+            font-size: 1.05rem;
+            margin-bottom: 16px;
+            color: #222222;
+            border-bottom: 1px solid #e5e5e5;
+            padding-bottom: 10px;
+            font-weight: 700;
+        }
+
+        /* Peta */
+        #map {
+            width: 100%;
+            height: 410px;
+            margin-bottom: 16px;
+            z-index: 1;
+        }
+
+        /* Panel Data GPS */
+        .gps-data {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            background-color: #f5f5f5;
+            padding: 12px 15px;
+            margin-bottom: 20px;
+        }
+
+        .gps-data div span {
+            display: block;
+            font-size: 0.75rem;
+            color: #666666;
+            margin-bottom: 4px;
+        }
+
+        .gps-data div strong {
+            font-size: 0.95rem;
+            color: #222222;
+        }
+
+        /* Tabel Riwayat */
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .history-header h3 {
+            font-size: 0.95rem;
+            color: #222222;
+        }
+
+        .filter-note {
+            font-size: 0.75rem;
+            background-color: #f5f5f5;
+            color: #666666;
+            padding: 4px 10px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: 230px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e5e5e5;
+        }
+
+        th {
+            background-color: #f5f5f5;
+            color: #555555;
+            font-size: 0.78rem;
+        }
+
+        .badge-seq {
+            display: inline-block;
+            padding: 3px 8px;
+            font-weight: 600;
+            font-size: 0.75rem;
+        }
+
+        .badge-current {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .badge-past {
+            background-color: #f5f5f5;
+            color: #666666;
+        }
+
+        /* Kualitas Sinyal (QoS) */
+        .qos-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .qos-item {
+            background-color: #f5f5f5;
+            padding: 15px;
+        }
+
+        .qos-item span {
+            font-size: 0.75rem;
+            color: #666666;
+        }
+
+        .qos-item h3 {
+            font-size: 1.25rem;
+            margin-top: 6px;
+            color: #222222;
+        }
+
+        /* Safe Zone */
+        .zone-banner {
+            padding: 12px 15px;
+            font-weight: 600;
+            margin-bottom: 16px;
+            font-size: 0.85rem;
+        }
+
+        .zone-safe {
+            background-color: #e8f5e9;
+            color: #2e7d32;
+        }
+
+        .zone-danger {
+            background-color: #ffebee;
+            color: #c62828;
+        }
+
+        .home-coords-info {
+            font-size: 0.8rem;
+            color: #666666;
+            background-color: #f5f5f5;
+            padding: 10px 12px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .home-coords-info strong {
+            color: #222222;
+        }
+
+        .btn-group-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn-action {
+            padding: 10px;
+            color: #ffffff;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.8rem;
+        }
+
+        .btn-gray {
+            background-color: #666666;
+        }
+
+        .btn-dark {
+            background-color: #222222;
+        }
+
+        /* Tombol Buzzer */
+        .btn-buzzer {
+            width: 100%;
+            background-color: #c62828;
+            color: #ffffff;
+            border: none;
+            padding: 13px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
     </style>
 </head>
 <body>
@@ -87,8 +379,7 @@
     <!-- ================= 1. TAMPILAN LOGIN ================= -->
     <div id="login-container">
         <div class="login-card">
-            <h2>🐾 Login Pet Tracker</h2>
-            <p>Sistem Pemantauan ESP32-C3 & LoRa REBY V2</p>
+            <h2>Login Pet Tracker</h2>
             <form id="login-form">
                 <div class="form-group">
                     <label for="email">Email Pengguna</label>
@@ -98,7 +389,7 @@
                     <label for="password">Kata Sandi</label>
                     <input type="password" id="password" placeholder="Masukkan password..." required>
                 </div>
-                <button type="submit" class="btn-login" id="login-btn">Masuk ke Dashboard</button>
+                <button type="submit" class="btn-login" id="login-btn">Masuk</button>
                 <div id="login-error">Email atau kata sandi salah!</div>
             </form>
         </div>
@@ -107,46 +398,97 @@
     <!-- ================= 2. TAMPILAN DASHBOARD ================= -->
     <div id="dashboard-container">
         <header>
-            <div>
-                <h1>Dashboard Pemantauan ESP32-C3</h1>
-                <p>Target: Momo | Node Gateway: ESP32 di rumah | Akun: <strong id="user-email-display">-</strong></p>
-            </div>
-            <div class="header-right">
-                <div class="status-badge" id="connection-badge">● Terhubung ke Supabase</div>
-                <button class="btn-logout" onclick="handleLogout()">Keluar</button>
+            <div class="header-inner">
+                <div>
+                    <h1>Dashboard Pet Tracker</h1>
+                    <p>Target: <strong id="pet-name-display">Hewan Peliharaan</strong> | Gateway: ESP32-C3 | Akun: <strong id="user-email-display">-</strong></p>
+                </div>
+                <div class="header-right">
+                    <div class="status-badge" id="connection-badge">● Menghubungkan...</div>
+                    <button class="btn-logout" onclick="handleLogout()">Keluar</button>
+                </div>
             </div>
         </header>
 
-        <div class="dashboard-grid">
-            <div class="card">
-                <h2>🌍 Pemantauan Geografis (ATGM336H)</h2>
-                <div id="map"></div>
-                
-                <div class="gps-data">
-                    <div><span>Latitude</span><strong id="lat-display">-6.325010</strong></div>
-                    <div><span>Longitude</span><strong id="lon-display">106.825900</strong></div>
-                    <div><span>Pembaruan Terakhir</span><strong id="time-display">Menunggu data...</strong></div>
-                </div>
-            </div>
-
-            <div>
-                <div class="card" style="margin-bottom: 20px;">
-                    <h2>📡 Kualitas Sinyal LoRa (RFM95W)</h2>
-                    <div class="qos-grid">
-                        <div class="qos-item"><span>RSSI Rata-rata</span><h3 id="rssi-display">- dBm</h3></div>
-                        <div class="qos-item"><span>SNR</span><h3 id="snr-display">- dB</h3></div>
-                        <div class="qos-item"><span>PDR (Success)</span><h3 id="pdr-display">- %</h3></div>
-                        <div class="qos-item"><span>PLR (Loss)</span><h3 id="plr-display">- %</h3></div>
-                    </div>
-                </div>
-
+        <div class="main-content">
+            <div class="dashboard-grid">
+                <!-- KOLOM KIRI: PETA, KOORDINAT & RIWAYAT -->
                 <div class="card">
-                    <h2>⚙️ Kontrol Node Transmitter</h2>
-                    <div class="battery-status">
-                        <span>Estimasi Daya Baterai (LiPo 500mAh)</span>
-                        <strong>82%</strong>
+                    <h2>Pemantauan Geografis & Jejak Pergerakan (ATGM336H)</h2>
+                    <div id="map"></div>
+                    
+                    <div class="gps-data">
+                        <div><span>Latitude (Current)</span><strong id="lat-display">-6.325010</strong></div>
+                        <div><span>Longitude (Current)</span><strong id="lon-display">106.825900</strong></div>
+                        <div><span>Pembaruan Terakhir</span><strong id="time-display">Menunggu data...</strong></div>
                     </div>
-                    <button class="btn-buzzer" id="buzzer-btn" onclick="toggleBuzzer()">🚨 Aktifkan Buzzer</button>
+
+                    <div class="history-header">
+                        <h3>Riwayat Lokasi (GPS -1, GPS -2, dst.)</h3>
+                        <span class="filter-note">Filter Haversine: Perpindahan &ge; 5 meter</span>
+                    </div>
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Urutan</th>
+                                    <th>Waktu</th>
+                                    <th>Latitude</th>
+                                    <th>Longitude</th>
+                                    <th>Jarak dari Rumah</th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table-body">
+                                <tr><td colspan="5" style="color:#777777;">Memuat riwayat lokasi...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- KOLOM KANAN: QOS LORA, SAFE ZONE, KONTROL BUZZER -->
+                <div>
+                    <!-- 1. Kualitas Sinyal LoRa -->
+                    <div class="card">
+                        <h2>Kualitas Sinyal LoRa (RFM95W)</h2>
+                        <div class="qos-grid">
+                            <div class="qos-item"><span>RSSI Rata-rata</span><h3 id="rssi-display">- dBm</h3></div>
+                            <div class="qos-item"><span>SNR</span><h3 id="snr-display">- dB</h3></div>
+                            <div class="qos-item"><span>PDR (Success)</span><h3 id="pdr-display">- %</h3></div>
+                            <div class="qos-item"><span>PLR (Loss)</span><h3 id="plr-display">- %</h3></div>
+                        </div>
+                    </div>
+
+                    <!-- 2. Pengaturan Safe Zone -->
+                    <div class="card">
+                        <h2>Pengaturan Zona Aman (Safe Zone)</h2>
+                        <div id="zone-status-banner" class="zone-banner zone-safe">
+                            AMAN (0 m dari rumah)
+                        </div>
+
+                        <div class="home-coords-info">
+                            <span>Pusat Rumah:</span>
+                            <strong id="home-coords-display">-6.325010, 106.825900</strong>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Radius Aman: <strong id="radius-val">30</strong> meter</label>
+                            <input type="range" id="safe-radius-slider" min="10" max="200" step="5" value="30" oninput="updateRadiusPreview(this.value)">
+                        </div>
+
+                        <div class="btn-group-2">
+                            <button type="button" class="btn-action btn-gray" onclick="setHomeToCurrentPet()">Set ke Lokasi Alat</button>
+                            <button type="button" class="btn-action btn-dark" id="save-zone-btn" onclick="saveSafeZoneSettings()">Simpan Zona</button>
+                        </div>
+                        <small style="display: block; margin-top: 12px; color: #777777; font-size: 0.75rem;">
+                            *Konfigurasi tersimpan khusus untuk akun ini. Klik langsung di peta untuk menggeser titik pusat rumah.
+                        </small>
+                    </div>
+
+                    <!-- 3. Kontrol Buzzer -->
+                    <div class="card">
+                        <h2>Kontrol Peringatan</h2>
+                        <button class="btn-buzzer" id="buzzer-btn" onclick="toggleBuzzer()">Aktifkan Buzzer</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -158,47 +500,106 @@
 
     <script>
         // =================================================================
-        // 1. KONFIGURASI SUPABASE (Project Base URL & Anon Key)
+        // 1. KONFIGURASI SUPABASE
         // =================================================================
         const SUPABASE_URL = 'https://zfecxalgawzmvtuhibzn.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InpmZWN4YWxnYXd6bXZ0dWhpYnpuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTIwNTE4NzcsImV4cCI6MjEwNzYyNzg3N30.NdbFsZAVmfvQgcm2-FxfrH353UuoiElpVmTeGOyr3s4';
         const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         // =================================================================
-        // 2. INISIALISASI PETA LEAFLET
+        // 2. INISIALISASI PETA LEAFLET & VARIABEL GLOBAL
         // =================================================================
-        const startLat = -6.325010;
-        const startLon = 106.825900;
-        const map = L.map('map').setView([startLat, startLon], 18);
+        const defaultLat = -6.325010;
+        const defaultLon = 106.825900;
+
+        let currentUserEmail = '';
+        let currentPetName = 'Hewan Peliharaan';
+        let currentPetLat = defaultLat;
+        let currentPetLon = defaultLon;
+        let homeLat = defaultLat;
+        let homeLon = defaultLon;
+        let safeRadius = 30;
+        let cachedLogs = [];
+
+        const map = L.map('map').setView([defaultLat, defaultLon], 18);
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '© OpenStreetMap'
         }).addTo(map);
 
-        const boyMomoMarker = L.marker([startLat, startLon]).addTo(map);
-        boyMomoMarker.bindPopup("<b>Posisi Momo</b><br>Menunggu data GPS dari ESP32...").openPopup();
+        const petMarker = L.marker([defaultLat, defaultLon]).addTo(map);
+        petMarker.bindPopup(`<b>Posisi ${currentPetName} (Current)</b><br>Menunggu data GPS...`).openPopup();
+
+        const historyPolyline = L.polyline([], {
+            color: '#444444',
+            weight: 3,
+            dashArray: '6, 8'
+        }).addTo(map);
+
+        let historyMarkers = [];
+
+        const safeZoneCircle = L.circle([homeLat, homeLon], {
+            color: '#2e7d32',
+            fillColor: '#2e7d32',
+            fillOpacity: 0.12,
+            radius: safeRadius
+        }).addTo(map);
+
+        const homeMarker = L.circleMarker([homeLat, homeLon], {
+            radius: 7,
+            fillColor: '#2e7d32',
+            color: '#ffffff',
+            weight: 2,
+            fillOpacity: 1
+        }).addTo(map).bindPopup("<b>Titik Pusat Rumah</b>");
+
+        function updatePetNameUI(name) {
+            currentPetName = (name && name.trim() !== '') ? name.trim() : 'Hewan Peliharaan';
+            document.title = `Dashboard Pet Tracker - ${currentPetName}`;
+            document.getElementById('pet-name-display').innerText = currentPetName;
+            petMarker.setPopupContent(`<b>Posisi ${currentPetName} (Current)</b><br>Lat: ${currentPetLat.toFixed(6)}<br>Lon: ${currentPetLon.toFixed(6)}`);
+        }
 
         // =================================================================
-        // 3. SISTEM AUTENTIKASI (LOGIN & LOGOUT)
+        // 3. RUMUS HAVERSINE
+        // =================================================================
+        function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371e3;
+            const φ1 = lat1 * Math.PI / 180;
+            const φ2 = lat2 * Math.PI / 180;
+            const Δφ = (lat2 - lat1) * Math.PI / 180;
+            const Δλ = (lon2 - lon1) * Math.PI / 180;
+
+            const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+                      Math.cos(φ1) * Math.cos(φ2) *
+                      Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+            return R * c;
+        }
+
+        // =================================================================
+        // 4. SISTEM AUTENTIKASI
         // =================================================================
         const loginContainer = document.getElementById('login-container');
         const dashboardContainer = document.getElementById('dashboard-container');
         const loginForm = document.getElementById('login-form');
         const loginError = document.getElementById('login-error');
 
-        function showDashboard(userEmail) {
+        async function showDashboard(userEmail) {
+            currentUserEmail = userEmail;
             loginContainer.style.display = 'none';
             dashboardContainer.style.display = 'block';
             document.getElementById('user-email-display').innerText = userEmail;
 
-            // Refresh ukuran peta setelah kontainer tampil
             setTimeout(() => {
                 map.invalidateSize();
             }, 200);
 
-            fetchLatestData();
-            fetchInitialBuzzerState();
+            await loadUserProfileAndSafeZone(userEmail);
+            await fetchLocationHistory();
+            await fetchInitialBuzzerState();
         }
 
         async function checkUserSession() {
@@ -222,7 +623,7 @@
                 password: password
             });
 
-            btn.innerText = 'Masuk ke Dashboard';
+            btn.innerText = 'Masuk';
 
             if (error) {
                 loginError.innerText = 'Gagal masuk: ' + error.message;
@@ -240,75 +641,258 @@
         }
 
         // =================================================================
-        // 4. UPDATE TAMPILAN REAL-TIME DARI ESP32 GATEWAY -> SUPABASE
+        // 5. PENGATURAN PROFIL HEWAN & SAFE ZONE PER-AKUN
         // =================================================================
-        function updateDashboardUI(data) {
-            if (!data) return;
+        async function loadUserProfileAndSafeZone(email) {
+            const { data, error } = await supabaseClient
+                .from('device_control')
+                .select('device_name, home_lat, home_lon, safe_radius')
+                .eq('user_email', email)
+                .maybeSingle();
 
-            const newLat = parseFloat(data.latitude);
-            const newLon = parseFloat(data.longitude);
-            boyMomoMarker.setLatLng([newLat, newLon]);
-            boyMomoMarker.setPopupContent(`<b>Posisi Momo</b><br>Lat: ${newLat.toFixed(6)}<br>Lon: ${newLon.toFixed(6)}`);
-            map.panTo([newLat, newLon]);
+            if (!error && data) {
+                homeLat = data.home_lat ?? defaultLat;
+                homeLon = data.home_lon ?? defaultLon;
+                safeRadius = data.safe_radius ?? 30;
+                updatePetNameUI(data.device_name);
+            } else {
+                homeLat = defaultLat;
+                homeLon = defaultLon;
+                safeRadius = 30;
+                updatePetNameUI('Hewan Peliharaan');
 
-            document.getElementById('lat-display').innerText = newLat.toFixed(6);
-            document.getElementById('lon-display').innerText = newLon.toFixed(6);
+                await supabaseClient
+                    .from('device_control')
+                    .upsert({
+                        user_email: email,
+                        device_name: 'Hewan Peliharaan',
+                        buzzer_active: false,
+                        home_lat: homeLat,
+                        home_lon: homeLon,
+                        safe_radius: safeRadius
+                    }, { onConflict: 'user_email' });
+            }
 
-            const waktu = new Date(data.created_at).toLocaleTimeString('id-ID') + ' WIB';
-            document.getElementById('time-display').innerText = waktu;
-
-            document.getElementById('rssi-display').innerText = `${data.rssi} dBm`;
-            document.getElementById('snr-display').innerText = `${Number(data.snr).toFixed(1)} dB`;
-            document.getElementById('pdr-display').innerText = `${Number(data.pdr).toFixed(1)} %`;
-            document.getElementById('plr-display').innerText = `${Number(data.plr).toFixed(1)} %`;
+            syncSafeZoneUI();
         }
 
-        // Ambil 1 data telemetri terakhir saat halaman dibuka
-        async function fetchLatestData() {
+        function syncSafeZoneUI() {
+            document.getElementById('safe-radius-slider').value = safeRadius;
+            document.getElementById('radius-val').innerText = safeRadius;
+            document.getElementById('home-coords-display').innerText = `${homeLat.toFixed(6)}, ${homeLon.toFixed(6)}`;
+
+            homeMarker.setLatLng([homeLat, homeLon]);
+            safeZoneCircle.setLatLng([homeLat, homeLon]);
+            safeZoneCircle.setRadius(safeRadius);
+
+            evaluateSafeZone();
+            if (cachedLogs.length > 0) renderHistoryTable(cachedLogs);
+        }
+
+        function evaluateSafeZone() {
+            const dist = Math.round(calculateDistanceMeters(homeLat, homeLon, currentPetLat, currentPetLon));
+            const banner = document.getElementById('zone-status-banner');
+
+            if (dist <= safeRadius) {
+                banner.className = 'zone-banner zone-safe';
+                banner.innerText = `AMAN (${dist} m dari rumah)`;
+                safeZoneCircle.setStyle({ color: '#2e7d32', fillColor: '#2e7d32' });
+            } else {
+                banner.className = 'zone-banner zone-danger';
+                banner.innerText = `DI LUAR ZONA AMAN! (${dist} m dari rumah)`;
+                safeZoneCircle.setStyle({ color: '#c62828', fillColor: '#c62828' });
+            }
+        }
+
+        function updateRadiusPreview(val) {
+            safeRadius = parseInt(val);
+            document.getElementById('radius-val').innerText = safeRadius;
+            safeZoneCircle.setRadius(safeRadius);
+            evaluateSafeZone();
+        }
+
+        function setHomeToCurrentPet() {
+            homeLat = currentPetLat;
+            homeLon = currentPetLon;
+            syncSafeZoneUI();
+        }
+
+        map.on('click', function(e) {
+            homeLat = e.latlng.lat;
+            homeLon = e.latlng.lng;
+            syncSafeZoneUI();
+        });
+
+        async function saveSafeZoneSettings() {
+            if (!currentUserEmail) return;
+            const btn = document.getElementById('save-zone-btn');
+            btn.innerText = 'Menyimpan...';
+
+            const { error } = await supabaseClient
+                .from('device_control')
+                .upsert({
+                    user_email: currentUserEmail,
+                    device_name: currentPetName,
+                    home_lat: homeLat,
+                    home_lon: homeLon,
+                    safe_radius: safeRadius,
+                    updated_at: new Date().toISOString()
+                }, { onConflict: 'user_email' });
+
+            btn.innerText = 'Simpan Zona';
+
+            if (error) {
+                alert('Gagal menyimpan Safe Zone: ' + error.message);
+            } else {
+                alert(`Zona aman untuk ${currentPetName} (${currentUserEmail}) berhasil disimpan!`);
+            }
+        }
+
+        // =================================================================
+        // 6. RIWAYAT LOKASI
+        // =================================================================
+        async function fetchLocationHistory() {
             const { data, error } = await supabaseClient
                 .from('telemetry_logs')
                 .select('*')
                 .order('created_at', { ascending: false })
-                .limit(1)
-                .single();
+                .limit(40);
 
-            if (!error && data) {
-                updateDashboardUI(data);
+            if (!error && data && data.length > 0) {
+                updateCurrentMetricsUI(data[0]);
+
+                const filteredHistory = [data[0]];
+                for (let i = 1; i < data.length; i++) {
+                    const lastAccepted = filteredHistory[filteredHistory.length - 1];
+                    const movedDist = calculateDistanceMeters(
+                        parseFloat(lastAccepted.latitude),
+                        parseFloat(lastAccepted.longitude),
+                        parseFloat(data[i].latitude),
+                        parseFloat(data[i].longitude)
+                    );
+
+                    if (movedDist >= 5.0) {
+                        filteredHistory.push(data[i]);
+                    }
+                    if (filteredHistory.length >= 10) break;
+                }
+
+                cachedLogs = filteredHistory;
+                renderHistoryOnMap(filteredHistory);
+                renderHistoryTable(filteredHistory);
             }
         }
 
-        // Subscribe ke perubahan INSERT baru pada tabel telemetry_logs
+        function updateCurrentMetricsUI(latest) {
+            currentPetLat = parseFloat(latest.latitude);
+            currentPetLon = parseFloat(latest.longitude);
+
+            petMarker.setLatLng([currentPetLat, currentPetLon]);
+            petMarker.setPopupContent(`<b>Posisi ${currentPetName} (Current)</b><br>Lat: ${currentPetLat.toFixed(6)}<br>Lon: ${currentPetLon.toFixed(6)}`);
+            map.panTo([currentPetLat, currentPetLon]);
+
+            document.getElementById('lat-display').innerText = currentPetLat.toFixed(6);
+            document.getElementById('lon-display').innerText = currentPetLon.toFixed(6);
+
+            const waktu = new Date(latest.created_at).toLocaleTimeString('id-ID') + ' WIB';
+            document.getElementById('time-display').innerText = waktu;
+
+            document.getElementById('rssi-display').innerText = `${latest.rssi} dBm`;
+            document.getElementById('snr-display').innerText = `${Number(latest.snr).toFixed(1)} dB`;
+            document.getElementById('pdr-display').innerText = `${Number(latest.pdr).toFixed(1)} %`;
+            document.getElementById('plr-display').innerText = `${Number(latest.plr).toFixed(1)} %`;
+
+            evaluateSafeZone();
+        }
+
+        function renderHistoryOnMap(logs) {
+            historyMarkers.forEach(m => map.removeLayer(m));
+            historyMarkers = [];
+
+            const latLngs = [];
+
+            logs.forEach((item, index) => {
+                const lat = parseFloat(item.latitude);
+                const lon = parseFloat(item.longitude);
+                latLngs.push([lat, lon]);
+
+                if (index > 0) {
+                    const label = `GPS -${index}`;
+                    const waktu = new Date(item.created_at).toLocaleTimeString('id-ID') + ' WIB';
+
+                    const circleMarker = L.circleMarker([lat, lon], {
+                        radius: 6,
+                        fillColor: '#666666',
+                        color: '#ffffff',
+                        weight: 2,
+                        fillOpacity: 0.95
+                    }).addTo(map);
+
+                    circleMarker.bindPopup(`<b>${label} Location</b><br>Waktu: ${waktu}<br>Lat: ${lat.toFixed(6)}<br>Lon: ${lon.toFixed(6)}`);
+                    historyMarkers.push(circleMarker);
+                }
+            });
+
+            historyPolyline.setLatLngs(latLngs);
+        }
+
+        function renderHistoryTable(logs) {
+            const tbody = document.getElementById('history-table-body');
+            tbody.innerHTML = '';
+
+            logs.forEach((item, index) => {
+                const lat = parseFloat(item.latitude);
+                const lon = parseFloat(item.longitude);
+                const waktu = new Date(item.created_at).toLocaleTimeString('id-ID') + ' WIB';
+                const distFromHome = Math.round(calculateDistanceMeters(homeLat, homeLon, lat, lon));
+
+                const labelHtml = index === 0
+                    ? `<span class="badge-seq badge-current">Current (GPS 0)</span>`
+                    : `<span class="badge-seq badge-past">GPS -${index}</span>`;
+
+                const row = `
+                    <tr>
+                        <td>${labelHtml}</td>
+                        <td>${waktu}</td>
+                        <td>${lat.toFixed(6)}</td>
+                        <td>${lon.toFixed(6)}</td>
+                        <td>${distFromHome} meter</td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', row);
+            });
+        }
+
         supabaseClient
             .channel('realtime-telemetry')
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'telemetry_logs' }, (payload) => {
-                console.log('Data masuk dari ESP32 Gateway:', payload.new);
-                updateDashboardUI(payload.new);
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'telemetry_logs' }, () => {
+                fetchLocationHistory();
             })
             .subscribe((status) => {
                 const badge = document.getElementById('connection-badge');
                 if (status === 'SUBSCRIBED') {
-                    badge.innerText = '● Realtime Aktif';
-                    badge.style.backgroundColor = '#27ae60';
+                    badge.innerText = 'Terhubung ke Database';
+                    badge.style.backgroundColor = '#e8f5e9';
+                    badge.style.color = '#2e7d32';
                 }
             });
 
         // =================================================================
-        // 5. SINKRONISASI KONTROL TOMBOL BUZZER (WEB <-> SUPABASE <-> ESP32)
+        // 7. KONTROL TOMBOL BUZZER
         // =================================================================
         let isBuzzerOn = false;
 
         function updateBuzzerButtonUI() {
             const btn = document.getElementById('buzzer-btn');
             if (isBuzzerOn) {
-                btn.innerText = '🔕 Matikan Buzzer (Aktif)';
-                btn.style.backgroundColor = '#27ae60';
+                btn.innerText = 'Matikan Buzzer (Aktif)';
+                btn.style.backgroundColor = '#2e7d32';
             } else {
-                btn.innerText = '🚨 Aktifkan Buzzer';
-                btn.style.backgroundColor = '#e74c3c';
+                btn.innerText = 'Aktifkan Buzzer';
+                btn.style.backgroundColor = '#c62828';
             }
         }
 
-        // Cek status terakhir buzzer di database saat web baru dimuat
         async function fetchInitialBuzzerState() {
             const { data, error } = await supabaseClient
                 .from('device_control')
