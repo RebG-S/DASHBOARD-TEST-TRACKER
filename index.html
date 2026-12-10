@@ -881,20 +881,49 @@
                 .limit(40);
 
             if (!error && data && data.length > 0) {
-                updateCurrentMetricsUI(data[0]);
+                // 1. Selalu update metrik kualitas sinyal (RSSI, SNR, PDR, PLR) dari paket terbaru
+                const latest = data[0];
+                document.getElementById('rssi-display').innerText = `${latest.rssi} dBm`;
+                document.getElementById('snr-display').innerText = `${Number(latest.snr).toFixed(1)} dB`;
+                document.getElementById('pdr-display').innerText = `${Number(latest.pdr).toFixed(1)} %`;
+                document.getElementById('plr-display').innerText = `${Number(latest.plr).toFixed(1)} %`;
 
-                const filteredHistory = [data[0]];
-                for (let i = 1; i < data.length; i++) {
+                const waktuTerbaru = new Date(latest.created_at).toLocaleTimeString('id-ID') + ' WIB';
+                document.getElementById('time-display').innerText = waktuTerbaru;
+
+                // 2. Saring hanya data yang GPS-nya sudah lock asli (bukan koordinat fallback -6.325010, 106.825900)
+                const validGpsData = data.filter(item => {
+                    const lat = parseFloat(item.latitude);
+                    const lon = parseFloat(item.longitude);
+                    return !(Math.abs(lat - (-6.325010)) < 0.000001 && Math.abs(lon - 106.825900) < 0.000001);
+                });
+
+                // 3. Jika belum ada data GPS valid sama sekali, tampilkan "No Data" di UI & tabel riwayat
+                if (validGpsData.length === 0) {
+                    document.getElementById('lat-display').innerText = 'No Data';
+                    document.getElementById('lon-display').innerText = 'No Data';
+                    document.getElementById('time-display').innerText = 'No Data (Menunggu GPS)';
+
+                    const tbody = document.getElementById('history-table-body');
+                    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#7f8c8d;">No Data — Belum ada posisi GPS valid yang masuk</td></tr>`;
+                    return;
+                }
+
+                // 4. Jika sudah ada GPS valid, update peta & riwayat seperti biasa
+                updateCurrentMetricsUI(validGpsData[0]);
+
+                const filteredHistory = [validGpsData[0]];
+                for (let i = 1; i < validGpsData.length; i++) {
                     const lastAccepted = filteredHistory[filteredHistory.length - 1];
                     const movedDist = calculateDistanceMeters(
                         parseFloat(lastAccepted.latitude),
                         parseFloat(lastAccepted.longitude),
-                        parseFloat(data[i].latitude),
-                        parseFloat(data[i].longitude)
+                        parseFloat(validGpsData[i].latitude),
+                        parseFloat(validGpsData[i].longitude)
                     );
 
                     if (movedDist >= 5.0) {
-                        filteredHistory.push(data[i]);
+                        filteredHistory.push(validGpsData[i]);
                     }
                     if (filteredHistory.length >= 10) break;
                 }
@@ -902,13 +931,6 @@
                 cachedLogs = filteredHistory;
                 renderHistoryOnMap(filteredHistory);
                 renderHistoryTable(filteredHistory);
-            } else {
-                hasValidPetGps = false;
-                document.getElementById('lat-display').innerText = 'No Data';
-                document.getElementById('lon-display').innerText = 'No Data';
-                document.getElementById('time-display').innerText = 'No Data (Menunggu GPS)';
-                document.getElementById('history-table-body').innerHTML =
-                    '<tr><td colspan="5" style="color:#777777;">No Data — Belum ada koordinat GPS valid yang masuk.</td></tr>';
             }
         }
         
