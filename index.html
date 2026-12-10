@@ -47,7 +47,7 @@
             color: #222222;
             margin-bottom: 24px;
             font-size: 1.35rem;
-            Text-align: center;
+            text-align: center;
         }
 
         .form-group {
@@ -156,7 +156,7 @@
             font-size: 0.8rem;
         }
 
-        /* Pembungkus Konten Utama (Membatasi lebar Peta & Tombol agar Tidak Full-Screen) */
+        /* Pembungkus Konten Utama */
         .main-content {
             max-width: 1300px;
             margin: 0 auto;
@@ -361,16 +361,35 @@
             background-color: #222222;
         }
 
-        /* Tombol Buzzer */
-        .btn-buzzer {
+        /* Kontrol Perangkat (Mode Emergency & Buzzer) */
+        .mode-status-box {
+            font-size: 0.8rem;
+            color: #555555;
+            background-color: #f5f5f5;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn-control {
             width: 100%;
-            background-color: #c62828;
             color: #ffffff;
             border: none;
             padding: 13px;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             font-weight: 600;
             cursor: pointer;
+        }
+
+        .btn-emergency {
+            background-color: #222222;
+            margin-bottom: 10px;
+        }
+
+        .btn-buzzer {
+            background-color: #c62828;
         }
     </style>
 </head>
@@ -418,9 +437,9 @@
                     <div id="map"></div>
                     
                     <div class="gps-data">
-                        <div><span>Latitude (Current)</span><strong id="lat-display">-6.325010</strong></div>
-                        <div><span>Longitude (Current)</span><strong id="lon-display">106.825900</strong></div>
-                        <div><span>Pembaruan Terakhir</span><strong id="time-display">Menunggu data...</strong></div>
+                        <div><span>Latitude (Current)</span><strong id="lat-display">No Data</strong></div>
+                        <div><span>Longitude (Current)</span><strong id="lon-display">No Data</strong></div>
+                        <div><span>Pembaruan Terakhir</span><strong id="time-display">Menunggu GPS lock...</strong></div>
                     </div>
 
                     <div class="history-header">
@@ -445,7 +464,7 @@
                     </div>
                 </div>
 
-                <!-- KOLOM KANAN: QOS LORA, SAFE ZONE, KONTROL BUZZER -->
+                <!-- KOLOM KANAN: QOS LORA, SAFE ZONE, KONTROL PERANGKAT -->
                 <div>
                     <!-- 1. Kualitas Sinyal LoRa -->
                     <div class="card">
@@ -480,14 +499,19 @@
                             <button type="button" class="btn-action btn-dark" id="save-zone-btn" onclick="saveSafeZoneSettings()">Simpan Zona</button>
                         </div>
                         <small style="display: block; margin-top: 12px; color: #777777; font-size: 0.75rem;">
-                            *Konfigurasi tersimpan khusus untuk akun ini. Klik langsung di peta untuk menggeser titik pusat rumah.
+                            Konfigurasi tersimpan khusus untuk akun ini.
                         </small>
                     </div>
 
-                    <!-- 3. Kontrol Buzzer -->
+                    <!-- 3. Kontrol Perangkat (Mode Pelacakan & Buzzer) -->
                     <div class="card">
-                        <h2>Kontrol Peringatan</h2>
-                        <button class="btn-buzzer" id="buzzer-btn" onclick="toggleBuzzer()">Aktifkan Buzzer</button>
+                        <h2>Kontrol  Kalung</h2>
+                        <div class="mode-status-box">
+                            <span>Interval Kirim TX:</span>
+                            <strong id="interval-status-text">Normal (60 detik)</strong>
+                        </div>
+                        <button class="btn-control btn-emergency" id="emergency-btn" onclick="toggleEmergencyMode()"> Mode Emergency (10 Detik)</button>
+                        <button class="btn-control btn-buzzer" id="buzzer-btn" onclick="toggleBuzzer()">Aktifkan Buzzer</button>
                     </div>
                 </div>
             </div>
@@ -599,7 +623,7 @@
 
             await loadUserProfileAndSafeZone(userEmail);
             await fetchLocationHistory();
-            await fetchInitialBuzzerState();
+            await fetchInitialControlStates();
         }
 
         async function checkUserSession() {
@@ -780,9 +804,16 @@
                 cachedLogs = filteredHistory;
                 renderHistoryOnMap(filteredHistory);
                 renderHistoryTable(filteredHistory);
+            } else {
+                // <--- TEMPELKAN DI SINI (sekitar baris 673)
+                document.getElementById('lat-display').innerText = 'No Data';
+                document.getElementById('lon-display').innerText = 'No Data';
+                document.getElementById('time-display').innerText = 'No Data (Menunggu GPS)';
+                document.getElementById('history-table-body').innerHTML =
+                    '<tr><td colspan="5" style="color:#777777;">No Data — Belum ada koordinat GPS valid yang masuk.</td></tr>';
             }
         }
-
+        
         function updateCurrentMetricsUI(latest) {
             currentPetLat = parseFloat(latest.latitude);
             currentPetLon = parseFloat(latest.longitude);
@@ -878,9 +909,10 @@
             });
 
         // =================================================================
-        // 7. KONTROL TOMBOL BUZZER
+        // 7. KONTROL PERANGKAT (BUZZER & MODE EMERGENCY)
         // =================================================================
         let isBuzzerOn = false;
+        let isEmergencyOn = false;
 
         function updateBuzzerButtonUI() {
             const btn = document.getElementById('buzzer-btn');
@@ -893,16 +925,34 @@
             }
         }
 
-        async function fetchInitialBuzzerState() {
+        function updateEmergencyButtonUI() {
+            const btn = document.getElementById('emergency-btn');
+            const statusText = document.getElementById('interval-status-text');
+            if (isEmergencyOn) {
+                btn.innerText = 'Matikan Mode Emergency (Kembali Normal)';
+                btn.style.backgroundColor = '#c62828';
+                statusText.innerText = 'DARURAT (10 detik)';
+                statusText.style.color = '#c62828';
+            } else {
+                btn.innerText = 'Mode Emergency (10 Detik)';
+                btn.style.backgroundColor = '#222222';
+                statusText.innerText = 'Normal (60 detik)';
+                statusText.style.color = '#222222';
+            }
+        }
+
+        async function fetchInitialControlStates() {
             const { data, error } = await supabaseClient
                 .from('device_control')
-                .select('buzzer_active')
+                .select('buzzer_active, emergency_mode')
                 .eq('id', 1)
                 .single();
 
             if (!error && data) {
-                isBuzzerOn = data.buzzer_active;
+                isBuzzerOn = data.buzzer_active ?? false;
+                isEmergencyOn = data.emergency_mode ?? false;
                 updateBuzzerButtonUI();
+                updateEmergencyButtonUI();
             }
         }
 
@@ -919,6 +969,22 @@
                 alert('Gagal mengirim perintah Buzzer: ' + error.message);
                 isBuzzerOn = !isBuzzerOn;
                 updateBuzzerButtonUI();
+            }
+        }
+
+        async function toggleEmergencyMode() {
+            isEmergencyOn = !isEmergencyOn;
+            updateEmergencyButtonUI();
+
+            const { error } = await supabaseClient
+                .from('device_control')
+                .update({ emergency_mode: isEmergencyOn, updated_at: new Date().toISOString() })
+                .eq('id', 1);
+
+            if (error) {
+                alert('Gagal mengubah Mode Emergency: ' + error.message);
+                isEmergencyOn = !isEmergencyOn;
+                updateEmergencyButtonUI();
             }
         }
     </script>
