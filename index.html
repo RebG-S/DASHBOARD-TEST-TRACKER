@@ -102,7 +102,6 @@
             width: 100%;
         }
 
-        /* Header Full-Width Mentok Kiri-Kanan */
         header {
             width: 100%;
             background-color: #ffffff;
@@ -111,7 +110,6 @@
             margin-bottom: 24px;
         }
 
-        /* Pembungkus Isi Header agar Sejajar dengan Grid di Bawahnya */
         .header-inner {
             width: 100%;
             display: flex;
@@ -156,7 +154,6 @@
             font-size: 0.8rem;
         }
 
-        /* Pembungkus Konten Utama */
         .main-content {
             max-width: 1300px;
             margin: 0 auto;
@@ -175,7 +172,6 @@
             }
         }
 
-        /* Box / Card Putih Polos */
         .card {
             background-color: #ffffff;
             padding: 25px;
@@ -191,7 +187,6 @@
             font-weight: 700;
         }
 
-        /* Peta */
         #map {
             width: 100%;
             height: 410px;
@@ -199,7 +194,6 @@
             z-index: 1;
         }
 
-        /* Panel Data GPS */
         .gps-data {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -221,7 +215,6 @@
             color: #222222;
         }
 
-        /* Tabel Riwayat */
         .history-header {
             display: flex;
             justify-content: space-between;
@@ -283,7 +276,6 @@
             color: #666666;
         }
 
-        /* Kualitas Sinyal (QoS) */
         .qos-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -306,7 +298,6 @@
             color: #222222;
         }
 
-        /* Safe Zone */
         .zone-banner {
             padding: 12px 15px;
             font-weight: 600;
@@ -322,6 +313,11 @@
         .zone-danger {
             background-color: #ffebee;
             color: #c62828;
+        }
+
+        .zone-unset {
+            background-color: #fff8e1;
+            color: #f57f17;
         }
 
         .home-coords-info {
@@ -361,7 +357,6 @@
             background-color: #222222;
         }
 
-        /* Kontrol Perangkat (Mode Emergency & Buzzer) */
         .mode-status-box {
             font-size: 0.8rem;
             color: #555555;
@@ -480,13 +475,13 @@
                     <!-- 2. Pengaturan Safe Zone -->
                     <div class="card">
                         <h2>Pengaturan Zona Aman (Safe Zone)</h2>
-                        <div id="zone-status-banner" class="zone-banner zone-safe">
-                            AMAN (0 m dari rumah)
+                        <div id="zone-status-banner" class="zone-banner zone-unset">
+                            Titik pusat rumah belum disetel
                         </div>
 
                         <div class="home-coords-info">
                             <span>Pusat Rumah:</span>
-                            <strong id="home-coords-display">-6.325010, 106.825900</strong>
+                            <strong id="home-coords-display">Belum disetel</strong>
                         </div>
 
                         <div class="form-group">
@@ -499,18 +494,18 @@
                             <button type="button" class="btn-action btn-dark" id="save-zone-btn" onclick="saveSafeZoneSettings()">Simpan Zona</button>
                         </div>
                         <small style="display: block; margin-top: 12px; color: #777777; font-size: 0.75rem;">
-                            Konfigurasi tersimpan khusus untuk akun ini.
+                            Klik pada peta atau tekan "Set ke Lokasi Alat", lalu klik "Simpan Zona".
                         </small>
                     </div>
 
                     <!-- 3. Kontrol Perangkat (Mode Pelacakan & Buzzer) -->
                     <div class="card">
-                        <h2>Kontrol  Kalung</h2>
+                        <h2>Kontrol Kalung</h2>
                         <div class="mode-status-box">
                             <span>Interval Kirim TX:</span>
                             <strong id="interval-status-text">Normal (60 detik)</strong>
                         </div>
-                        <button class="btn-control btn-emergency" id="emergency-btn" onclick="toggleEmergencyMode()"> Mode Emergency (10 Detik)</button>
+                        <button class="btn-control btn-emergency" id="emergency-btn" onclick="toggleEmergencyMode()">Mode Emergency (10 Detik)</button>
                         <button class="btn-control btn-buzzer" id="buzzer-btn" onclick="toggleBuzzer()">Aktifkan Buzzer</button>
                     </div>
                 </div>
@@ -533,27 +528,31 @@
         // =================================================================
         // 2. INISIALISASI PETA LEAFLET & VARIABEL GLOBAL
         // =================================================================
-        const defaultLat = -6.325010;
-        const defaultLon = 106.825900;
+        const defaultLat = -2.548926; // Pusat tampilan peta Indonesia saja
+        const defaultLon = 118.014863;
 
         let currentUserEmail = '';
         let currentPetName = 'Hewan Peliharaan';
-        let currentPetLat = defaultLat;
-        let currentPetLon = defaultLon;
-        let homeLat = defaultLat;
-        let homeLon = defaultLon;
+        let currentPetLat = null;
+        let currentPetLon = null;
+        let hasValidPetGps = false;
+
+        // Koordinat rumah dimulai dari null agar user baru tidak memakai titik lama
+        let homeLat = null;
+        let homeLon = null;
+        let isHomeConfigured = false;
         let safeRadius = 30;
         let cachedLogs = [];
 
-        const map = L.map('map').setView([defaultLat, defaultLon], 18);
+        const map = L.map('map').setView([defaultLat, defaultLon], 5);
 
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '© OpenStreetMap'
         }).addTo(map);
 
-        const petMarker = L.marker([defaultLat, defaultLon]).addTo(map);
-        petMarker.bindPopup(`<b>Posisi ${currentPetName} (Current)</b><br>Menunggu data GPS...`).openPopup();
+        const petMarker = L.marker([defaultLat, defaultLon]);
+        let isPetMarkerAdded = false;
 
         const historyPolyline = L.polyline([], {
             color: '#444444',
@@ -563,26 +562,29 @@
 
         let historyMarkers = [];
 
-        const safeZoneCircle = L.circle([homeLat, homeLon], {
+        // Layer Safe Zone & Home Marker dibuat tapi belum ditambahkan ke peta sampai user menyetelnya
+        const safeZoneCircle = L.circle([defaultLat, defaultLon], {
             color: '#2e7d32',
             fillColor: '#2e7d32',
             fillOpacity: 0.12,
             radius: safeRadius
-        }).addTo(map);
+        });
 
-        const homeMarker = L.circleMarker([homeLat, homeLon], {
+        const homeMarker = L.circleMarker([defaultLat, defaultLon], {
             radius: 7,
             fillColor: '#2e7d32',
             color: '#ffffff',
             weight: 2,
             fillOpacity: 1
-        }).addTo(map).bindPopup("<b>Titik Pusat Rumah</b>");
+        }).bindPopup("<b>Titik Pusat Rumah</b>");
 
         function updatePetNameUI(name) {
             currentPetName = (name && name.trim() !== '') ? name.trim() : 'Hewan Peliharaan';
             document.title = `Dashboard Pet Tracker - ${currentPetName}`;
             document.getElementById('pet-name-display').innerText = currentPetName;
-            petMarker.setPopupContent(`<b>Posisi ${currentPetName} (Current)</b><br>Lat: ${currentPetLat.toFixed(6)}<br>Lon: ${currentPetLon.toFixed(6)}`);
+            if (hasValidPetGps && currentPetLat !== null && currentPetLon !== null) {
+                petMarker.setPopupContent(`<b>Posisi ${currentPetName} (Current)</b><br>Lat: ${currentPetLat.toFixed(6)}<br>Lon: ${currentPetLon.toFixed(6)}`);
+            }
         }
 
         // =================================================================
@@ -659,6 +661,26 @@
 
         async function handleLogout() {
             await supabaseClient.auth.signOut();
+            
+            // Reset state agar tidak terbawa ke akun berikutnya
+            homeLat = null;
+            homeLon = null;
+            isHomeConfigured = false;
+            currentPetLat = null;
+            currentPetLon = null;
+            hasValidPetGps = false;
+            
+            if (map.hasLayer(homeMarker)) map.removeLayer(homeMarker);
+            if (map.hasLayer(safeZoneCircle)) map.removeLayer(safeZoneCircle);
+            if (isPetMarkerAdded && map.hasLayer(petMarker)) {
+                map.removeLayer(petMarker);
+                isPetMarkerAdded = false;
+            }
+            historyMarkers.forEach(m => map.removeLayer(m));
+            historyMarkers = [];
+            historyPolyline.setLatLngs([]);
+            map.setView([defaultLat, defaultLon], 5);
+
             dashboardContainer.style.display = 'none';
             loginContainer.style.display = 'flex';
             document.getElementById('password').value = '';
@@ -675,13 +697,30 @@
                 .maybeSingle();
 
             if (!error && data) {
-                homeLat = data.home_lat ?? defaultLat;
-                homeLon = data.home_lon ?? defaultLon;
                 safeRadius = data.safe_radius ?? 30;
                 updatePetNameUI(data.device_name);
+
+                // Hanya anggap rumah sudah disetel jika nilai home_lat & home_lon valid dan bukan koordinat default lama
+                if (
+                    data.home_lat !== null &&
+                    data.home_lon !== null &&
+                    !(Math.abs(data.home_lat - defaultLat) < 0.0001 && Math.abs(data.home_lon - defaultLon) < 0.0001)
+                ) {
+                    homeLat = parseFloat(data.home_lat);
+                    homeLon = parseFloat(data.home_lon);
+                    isHomeConfigured = true;
+                    map.setView([homeLat, homeLon], 18);
+                } else {
+                    homeLat = null;
+                    homeLon = null;
+                    isHomeConfigured = false;
+                    centerMapForNewUser();
+                }
             } else {
-                homeLat = defaultLat;
-                homeLon = defaultLon;
+                // User baru pertama kali login: simpan home_lat & home_lon sebagai NULL
+                homeLat = null;
+                homeLon = null;
+                isHomeConfigured = false;
                 safeRadius = 30;
                 updatePetNameUI('Hewan Peliharaan');
 
@@ -691,31 +730,76 @@
                         user_email: email,
                         device_name: 'Hewan Peliharaan',
                         buzzer_active: false,
-                        home_lat: homeLat,
-                        home_lon: homeLon,
+                        home_lat: null,
+                        home_lon: null,
                         safe_radius: safeRadius
                     }, { onConflict: 'user_email' });
+
+                centerMapForNewUser();
             }
 
             syncSafeZoneUI();
         }
 
+        // Arahkan peta ke lokasi perangkat/browser user baru agar mudah memilih rumah
+        function centerMapForNewUser() {
+            if (hasValidPetGps && currentPetLat !== null && currentPetLon !== null) {
+                map.setView([currentPetLat, currentPetLon], 18);
+            } else if ("geolocation" in navigator) {
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        if (!isHomeConfigured && !hasValidPetGps) {
+                            map.setView([pos.coords.latitude, pos.coords.longitude], 17);
+                        }
+                    },
+                    () => {
+                        // Jika izin lokasi ditolak, tetap tampilkan peta umum Indonesia
+                    },
+                    { timeout: 5000 }
+                );
+            }
+        }
+
         function syncSafeZoneUI() {
             document.getElementById('safe-radius-slider').value = safeRadius;
             document.getElementById('radius-val').innerText = safeRadius;
-            document.getElementById('home-coords-display').innerText = `${homeLat.toFixed(6)}, ${homeLon.toFixed(6)}`;
 
-            homeMarker.setLatLng([homeLat, homeLon]);
-            safeZoneCircle.setLatLng([homeLat, homeLon]);
-            safeZoneCircle.setRadius(safeRadius);
+            if (isHomeConfigured && homeLat !== null && homeLon !== null) {
+                document.getElementById('home-coords-display').innerText = `${homeLat.toFixed(6)}, ${homeLon.toFixed(6)}`;
+
+                homeMarker.setLatLng([homeLat, homeLon]);
+                safeZoneCircle.setLatLng([homeLat, homeLon]);
+                safeZoneCircle.setRadius(safeRadius);
+
+                if (!map.hasLayer(homeMarker)) homeMarker.addTo(map);
+                if (!map.hasLayer(safeZoneCircle)) safeZoneCircle.addTo(map);
+            } else {
+                document.getElementById('home-coords-display').innerText = 'Belum disetel (Klik peta)';
+                if (map.hasLayer(homeMarker)) map.removeLayer(homeMarker);
+                if (map.hasLayer(safeZoneCircle)) map.removeLayer(safeZoneCircle);
+            }
 
             evaluateSafeZone();
             if (cachedLogs.length > 0) renderHistoryTable(cachedLogs);
         }
 
         function evaluateSafeZone() {
-            const dist = Math.round(calculateDistanceMeters(homeLat, homeLon, currentPetLat, currentPetLon));
             const banner = document.getElementById('zone-status-banner');
+
+            if (!isHomeConfigured || homeLat === null || homeLon === null) {
+                banner.className = 'zone-banner zone-unset';
+                banner.innerText = 'Titik pusat rumah belum disetel';
+                return;
+            }
+
+            if (!hasValidPetGps || currentPetLat === null || currentPetLon === null) {
+                banner.className = 'zone-banner zone-safe';
+                banner.innerText = 'Rumah disetel — Menunggu sinyal GPS alat...';
+                safeZoneCircle.setStyle({ color: '#2e7d32', fillColor: '#2e7d32' });
+                return;
+            }
+
+            const dist = Math.round(calculateDistanceMeters(homeLat, homeLon, currentPetLat, currentPetLon));
 
             if (dist <= safeRadius) {
                 banner.className = 'zone-banner zone-safe';
@@ -731,24 +815,38 @@
         function updateRadiusPreview(val) {
             safeRadius = parseInt(val);
             document.getElementById('radius-val').innerText = safeRadius;
-            safeZoneCircle.setRadius(safeRadius);
-            evaluateSafeZone();
+            if (isHomeConfigured) {
+                safeZoneCircle.setRadius(safeRadius);
+                evaluateSafeZone();
+            }
         }
 
         function setHomeToCurrentPet() {
+            if (!hasValidPetGps || currentPetLat === null || currentPetLon === null) {
+                alert('Belum ada data GPS dari alat! Silakan klik langsung pada lokasi rumah Anda di peta.');
+                return;
+            }
             homeLat = currentPetLat;
             homeLon = currentPetLon;
+            isHomeConfigured = true;
+            map.setView([homeLat, homeLon], 18);
             syncSafeZoneUI();
         }
 
         map.on('click', function(e) {
             homeLat = e.latlng.lat;
             homeLon = e.latlng.lng;
+            isHomeConfigured = true;
             syncSafeZoneUI();
         });
 
         async function saveSafeZoneSettings() {
             if (!currentUserEmail) return;
+            if (!isHomeConfigured || homeLat === null || homeLon === null) {
+                alert('Silakan tentukan titik pusat rumah terlebih dahulu dengan mengklik lokasi rumah Anda di peta.');
+                return;
+            }
+
             const btn = document.getElementById('save-zone-btn');
             btn.innerText = 'Menyimpan...';
 
@@ -805,7 +903,7 @@
                 renderHistoryOnMap(filteredHistory);
                 renderHistoryTable(filteredHistory);
             } else {
-                // <--- TEMPELKAN DI SINI (sekitar baris 673)
+                hasValidPetGps = false;
                 document.getElementById('lat-display').innerText = 'No Data';
                 document.getElementById('lon-display').innerText = 'No Data';
                 document.getElementById('time-display').innerText = 'No Data (Menunggu GPS)';
@@ -817,10 +915,16 @@
         function updateCurrentMetricsUI(latest) {
             currentPetLat = parseFloat(latest.latitude);
             currentPetLon = parseFloat(latest.longitude);
+            hasValidPetGps = true;
+
+            if (!isPetMarkerAdded) {
+                petMarker.addTo(map);
+                isPetMarkerAdded = true;
+            }
 
             petMarker.setLatLng([currentPetLat, currentPetLon]);
             petMarker.setPopupContent(`<b>Posisi ${currentPetName} (Current)</b><br>Lat: ${currentPetLat.toFixed(6)}<br>Lon: ${currentPetLon.toFixed(6)}`);
-            map.panTo([currentPetLat, currentPetLon]);
+            map.setView([currentPetLat, currentPetLon], 18);
 
             document.getElementById('lat-display').innerText = currentPetLat.toFixed(6);
             document.getElementById('lon-display').innerText = currentPetLon.toFixed(6);
@@ -875,7 +979,10 @@
                 const lat = parseFloat(item.latitude);
                 const lon = parseFloat(item.longitude);
                 const waktu = new Date(item.created_at).toLocaleTimeString('id-ID') + ' WIB';
-                const distFromHome = Math.round(calculateDistanceMeters(homeLat, homeLon, lat, lon));
+                
+                const distText = (isHomeConfigured && homeLat !== null && homeLon !== null)
+                    ? `${Math.round(calculateDistanceMeters(homeLat, homeLon, lat, lon))} meter`
+                    : '-';
 
                 const labelHtml = index === 0
                     ? `<span class="badge-seq badge-current">Current (GPS 0)</span>`
@@ -887,7 +994,7 @@
                         <td>${waktu}</td>
                         <td>${lat.toFixed(6)}</td>
                         <td>${lon.toFixed(6)}</td>
-                        <td>${distFromHome} meter</td>
+                        <td>${distText}</td>
                     </tr>
                 `;
                 tbody.insertAdjacentHTML('beforeend', row);
